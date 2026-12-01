@@ -42,6 +42,12 @@
             <button onclick="showPage('alertsPage')" class="nav-item" id="nav-alerts">
                 Alerts
             </button>
+            <button onclick="showPage('networkAccessPage')" class="nav-item" id="nav-network-access" style="display:none;">
+                Network Access
+            </button>
+            <button onclick="showPage('platformTenantAccessPage')" class="nav-item" id="nav-platform-access" style="display:none;">
+                Organization Access
+            </button>
         </nav>
     </aside>
 
@@ -78,6 +84,40 @@
                     </div>
                     <p>Review staff eMAR login and logout times.</p>
                     <a class="primary-btn employee-directory-button" href="employee-activity.html" target="_blank" rel="noopener">View Employee Cards</a>
+                </div>
+            </div>
+        </section>
+
+        <section id="networkAccessPage" class="page" style="display:none;">
+            <h2 class="page-title">Network Access</h2>
+            <div class="card">
+                <h3>Approved public IP addresses</h3>
+                <p class="muted">When enabled, this organization can sign in and use the app only from the public IP addresses listed here. Add a stable work-network IP or VPN exit IP, one per line.</p>
+                <p id="networkAccessCurrentIp" class="muted" aria-live="polite"></p>
+                <form id="networkAccessForm" class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="networkAccessIpAddresses">Approved IP addresses</label>
+                        <textarea id="networkAccessIpAddresses" rows="5" autocomplete="off" placeholder="203.0.113.10&#10;2001:db8::1"></textarea>
+                    </div>
+                    <label class="form-group full-width network-access-toggle">
+                        <input id="networkAccessEnabled" type="checkbox">
+                        <span>Block sign-in and app access from all other IP addresses</span>
+                    </label>
+                    <p class="muted full-width">Add the current public IP before enabling. If your work IP changes, an administrator must update this list from an approved network or use the company VPN.</p>
+                    <div class="form-actions full-width">
+                        <button id="networkAccessSaveButton" type="submit" class="primary-btn">Save network access</button>
+                    </div>
+                    <p id="networkAccessStatus" class="muted full-width" aria-live="polite"></p>
+                </form>
+            </div>
+        </section>
+
+        <section id="platformTenantAccessPage" class="page" style="display:none;">
+            <h2 class="page-title">Organization Access</h2>
+            <div class="card">
+                <p class="muted">Manage approved public IP addresses for all companies and subcompanies. Each organization has a separate policy. A company admin can also manage their own list from Network Access.</p>
+                <div id="platformTenantAccessList" class="platform-tenant-access-list" aria-live="polite">
+                    <p class="muted">Loading organizations...</p>
                 </div>
             </div>
         </section>

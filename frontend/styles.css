@@ -224,6 +224,42 @@ body {
     margin-bottom: 12px;
 }
 
+.network-access-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.network-access-toggle input {
+    width: auto;
+}
+
+.platform-tenant-access-list {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.platform-tenant-card {
+    display: grid;
+    gap: 12px;
+    border: 1px solid #1f2937;
+    border-radius: 10px;
+    padding: 16px;
+    background: #030a18;
+}
+
+.platform-tenant-card textarea,
+#networkAccessIpAddresses {
+    width: 100%;
+    background: #020617;
+    color: #e5e7eb;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+    font: inherit;
+}
+
 .page-header-row,
 .section-header-row {
     display: flex;

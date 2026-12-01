@@ -10,6 +10,9 @@ const EmployeeSession = require("../models/EmployeeSession");
 const { incrementLoginFailure } = require("../services/metrics");
 const { sendUserProvisionedEmail } = require("../services/email");
 const { logRequest } = require("../utils/logger");
+const { enforceTenantIpAccess } = require("../middleware/tenantIpAccess");
+const { isTenantIpAllowed } = require("../services/ipAccess");
+const Tenant = require("../models/Tenant");
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -43,7 +46,7 @@ const loginLimiter = rateLimit({
 });
 
 // REGISTER STAFF
-router.post("/register", auth, auth.requireRole("admin"), async (req, res) => {
+router.post("/register", auth, enforceTenantIpAccess, auth.requireRole("admin"), async (req, res) => {
   try {
     const tenantId = req.tenantId;
     const { name, username, email, password, role, residentCode } = req.body;
@@ -162,8 +165,31 @@ router.post("/login", loginLimiter, async (req, res) => {
       return res.status(401).json({ error: AUTH_FAILURE_MESSAGE });
     }
 
+    const tenant = await Tenant.findById(user.tenantId)
+      .select("ipAllowlistEnabled allowedIpAddresses")
+      .lean();
+    if (!tenant) {
+      return res.status(403).json({ error: "Organization access is unavailable" });
+    }
+    if (!isTenantIpAllowed(tenant, req.ip)) {
+      logRequest("warn", req, "Login denied by organization IP access policy", {
+        tenantId: String(user.tenantId)
+      });
+      return res.status(403).json({
+        code: "IP_ACCESS_DENIED",
+        error: "Access is not allowed from this network"
+      });
+    }
+
     const token = jwt.sign(
-      { id: user._id, role: user.role, name: user.name, residentId: user.residentId, tenantId: user.tenantId },
+      {
+        id: user._id,
+        role: user.role,
+        name: user.name,
+        residentId: user.residentId,
+        tenantId: user.tenantId,
+        isPlatformAdmin: user.isPlatformAdmin === true
+      },
       JWT_SECRET,
       {
         expiresIn: JWT_EXPIRES_IN,
@@ -195,7 +221,7 @@ router.post("/login", loginLimiter, async (req, res) => {
   }
 });
 
-router.post("/logout", auth, auth.requireRole("admin", "medtech", "rn", "poa"), async (req, res) => {
+router.post("/logout", auth, enforceTenantIpAccess, auth.requireRole("admin", "medtech", "rn", "poa"), async (req, res) => {
   try {
     const { sessionId } = req.body;
     if (typeof sessionId !== "string" || !mongoose.Types.ObjectId.isValid(sessionId)) {

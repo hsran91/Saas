@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
+const User = require("../models/User");
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_ISSUER = process.env.JWT_ISSUER;
 const JWT_AUDIENCE = process.env.JWT_AUDIENCE;
@@ -59,6 +60,24 @@ auth.requireRole = function (...roles) {
     if (roles.includes(req.user.role)) return next();
     return res.status(403).json({ error: "Access denied" });
   };
+};
+
+auth.requirePlatformAdmin = async (req, res, next) => {
+  if (!req.user) return res.status(401).json({ error: "Authentication required" });
+
+  try {
+    const platformAdmin = await User.findOne({
+      _id: req.user.id,
+      tenantId: req.tenantId,
+      role: "admin",
+      isPlatformAdmin: true
+    }).select("_id").lean();
+
+    if (!platformAdmin) return res.status(403).json({ error: "Platform administrator access required" });
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 };
 
 auth.requirePoaResidentMatch = function (paramName = "residentId") {

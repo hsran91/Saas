@@ -65,7 +65,8 @@ function getCurrentTimeslot(now = new Date()) {
         'openMedPassResidentPage','printResidentMedicationList','openAppointmentModal',
         'closeAppointmentModal','changeAppointmentCalendarMonth','deleteResidentAppointment','openPoaEvents',
         'openBillingClient','renderBillingClientDetails','openBillingClientInvoicePanel','payBillingBalance',
-        'startStripeConnect','loadCareServices','editCareService','toggleCareService','cancelCareServiceEdit'
+        'startStripeConnect','loadCareServices','editCareService','toggleCareService','cancelCareServiceEdit',
+        'loadNetworkAccessPolicy'
     ];
 
     names.forEach(name => {
@@ -166,6 +167,14 @@ function authFetch(url, options = {}) {
             clearAuth();
             throw new Error("Session expired");
         }
+        if (res.status === 403) {
+            const payload = await res.json().catch(() => ({}));
+            if (payload.code === "IP_ACCESS_DENIED") {
+                clearAuth();
+                throw new Error(payload.error || "Access is not allowed from this network");
+            }
+            throw new Error(payload.error || payload.message || "Request failed");
+        }
         if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
             throw new Error(payload.error || payload.message || "Request failed");
@@ -238,6 +247,8 @@ function updateRoleUI() {
     const editTodaysFocusButton = document.getElementById("editTodaysFocusButton");
     const employeeActivityCard = document.getElementById("employeeActivityCard");
     const merchantBillingSettings = document.getElementById("merchantBillingSettings");
+    const networkAccessNav = document.getElementById("nav-network-access");
+    const platformAccessNav = document.getElementById("nav-platform-access");
 
     if (!currentUser) {
         if (badge) badge.textContent = "";
@@ -257,6 +268,8 @@ function updateRoleUI() {
         if (editTodaysFocusButton) editTodaysFocusButton.style.display = "none";
         if (employeeActivityCard) employeeActivityCard.style.display = "none";
         if (merchantBillingSettings) merchantBillingSettings.style.display = "none";
+        if (networkAccessNav) networkAccessNav.style.display = "none";
+        if (platformAccessNav) platformAccessNav.style.display = "none";
         return;
     }
 
@@ -264,6 +277,10 @@ function updateRoleUI() {
     if (logoutButton) logoutButton.style.display = "inline-block";
     if (employeeActivityCard) employeeActivityCard.style.display = currentUser.role === "admin" ? "block" : "none";
     if (merchantBillingSettings) merchantBillingSettings.style.display = currentUser.role === "admin" ? "block" : "none";
+    if (networkAccessNav) networkAccessNav.style.display = currentUser.role === "admin" ? "block" : "none";
+    if (platformAccessNav) {
+        platformAccessNav.style.display = currentUser.isPlatformAdmin === true ? "block" : "none";
+    }
 
     if (currentUser.role === "admin") {
         if (billNav) billNav.style.display = "block";
@@ -406,6 +423,171 @@ async function loadDashboardSettings() {
     }
 }
 
+async function loadNetworkAccessPolicy() {
+    if (!currentUser || currentUser.role !== "admin") return;
+
+    const status = document.getElementById("networkAccessStatus");
+    if (status) status.textContent = "Loading network access settings...";
+
+    try {
+        const policy = await authFetch(`${API_BASE}/organization/network-access`);
+        const ipAddresses = document.getElementById("networkAccessIpAddresses");
+        const enabled = document.getElementById("networkAccessEnabled");
+        const currentIp = document.getElementById("networkAccessCurrentIp");
+
+        if (ipAddresses) ipAddresses.value = (policy.allowedIpAddresses || []).join("\n");
+        if (enabled) enabled.checked = policy.enabled;
+        if (currentIp) currentIp.textContent = `Your current public IP: ${policy.currentIpAddress}`;
+        if (status) {
+            status.textContent = policy.enabled
+                ? "IP restrictions are enabled for this organization."
+                : "IP restrictions are currently off. Access remains available from any network until enabled.";
+        }
+    } catch (err) {
+        if (status) status.textContent = err.message || "Unable to load network access settings.";
+        console.error("Error loading network access settings:", err);
+    }
+}
+
+async function saveNetworkAccessPolicy(event) {
+    event.preventDefault();
+    const status = document.getElementById("networkAccessStatus");
+    const saveButton = document.getElementById("networkAccessSaveButton");
+    const rawAddresses = document.getElementById("networkAccessIpAddresses")?.value || "";
+    const allowedIpAddresses = rawAddresses.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+    const enabled = Boolean(document.getElementById("networkAccessEnabled")?.checked);
+
+    if (status) status.textContent = "Saving network access settings...";
+    if (saveButton) saveButton.disabled = true;
+
+    try {
+        const policy = await authFetch(`${API_BASE}/organization/network-access`, {
+            method: "PUT",
+            body: JSON.stringify({ enabled, allowedIpAddresses })
+        });
+        const ipAddresses = document.getElementById("networkAccessIpAddresses");
+        const currentIp = document.getElementById("networkAccessCurrentIp");
+        if (ipAddresses) ipAddresses.value = (policy.allowedIpAddresses || []).join("\n");
+        if (currentIp) currentIp.textContent = `Your current public IP: ${policy.currentIpAddress}`;
+        if (status) {
+            status.textContent = policy.enabled
+                ? "IP restrictions are enabled. Sign-ins and app requests from other IP addresses will be denied."
+                : "IP restrictions are off. Access is available from any network.";
+        }
+    } catch (err) {
+        if (status) status.textContent = err.message || "Unable to save network access settings.";
+    } finally {
+        if (saveButton) saveButton.disabled = false;
+    }
+}
+
+async function loadPlatformTenantAccess() {
+    if (!currentUser || currentUser.isPlatformAdmin !== true) return;
+
+    const list = document.getElementById("platformTenantAccessList");
+    if (!list) return;
+    list.textContent = "Loading organizations...";
+
+    try {
+        const tenants = await authFetch(`${API_BASE}/platform/tenants`);
+        list.replaceChildren();
+
+        if (!tenants.length) {
+            list.textContent = "No organizations are available.";
+            return;
+        }
+
+        tenants.forEach((tenant) => {
+            const card = document.createElement("article");
+            card.className = "platform-tenant-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = tenant.name;
+            card.appendChild(heading);
+
+            const slug = document.createElement("p");
+            slug.className = "muted";
+            slug.textContent = `Organization: ${tenant.slug}`;
+            card.appendChild(slug);
+
+            const form = document.createElement("form");
+            form.className = "form-grid";
+
+            const addressGroup = document.createElement("div");
+            addressGroup.className = "form-group full-width";
+            const addressLabel = document.createElement("label");
+            addressLabel.textContent = "Approved public IP addresses";
+            const addressInput = document.createElement("textarea");
+            addressInput.rows = 4;
+            addressInput.value = (tenant.allowedIpAddresses || []).join("\n");
+            addressGroup.append(addressLabel, addressInput);
+            form.appendChild(addressGroup);
+
+            const toggleLabel = document.createElement("label");
+            toggleLabel.className = "form-group full-width network-access-toggle";
+            const toggle = document.createElement("input");
+            toggle.type = "checkbox";
+            toggle.checked = tenant.enabled;
+            const toggleText = document.createElement("span");
+            toggleText.textContent = "Block access from all other IP addresses";
+            toggleLabel.append(toggle, toggleText);
+            form.appendChild(toggleLabel);
+
+            const status = document.createElement("p");
+            status.className = "muted full-width";
+            status.textContent = tenant.enabled ? "Restrictions enabled" : "Restrictions off";
+
+            const actions = document.createElement("div");
+            actions.className = "form-actions full-width";
+            const saveButton = document.createElement("button");
+            saveButton.type = "submit";
+            saveButton.className = "primary-btn";
+            saveButton.textContent = "Save organization policy";
+            actions.appendChild(saveButton);
+            form.append(actions, status);
+            form.addEventListener("submit", (event) => {
+                savePlatformTenantPolicy(event, tenant.id, addressInput, toggle, status, saveButton);
+            });
+
+            card.appendChild(form);
+            list.appendChild(card);
+        });
+    } catch (err) {
+        list.textContent = err.message || "Unable to load organization access settings.";
+        console.error("Error loading platform organization access settings:", err);
+    }
+}
+
+async function savePlatformTenantPolicy(event, tenantId, addressInput, enabledInput, status, saveButton) {
+    event.preventDefault();
+    const allowedIpAddresses = addressInput.value
+        .split(/\r?\n/)
+        .map((value) => value.trim())
+        .filter(Boolean);
+
+    status.textContent = "Saving organization policy...";
+    saveButton.disabled = true;
+
+    try {
+        const policy = await authFetch(
+            `${API_BASE}/platform/tenants/${encodeURIComponent(tenantId)}/network-access`,
+            {
+                method: "PUT",
+                body: JSON.stringify({
+                    enabled: enabledInput.checked,
+                    allowedIpAddresses
+                })
+            }
+        );
+        addressInput.value = (policy.allowedIpAddresses || []).join("\n");
+        status.textContent = policy.enabled ? "Restrictions enabled" : "Restrictions off";
+    } catch (err) {
+        status.textContent = err.message || "Unable to save organization policy.";
+    } finally {
+        saveButton.disabled = false;
+    }
+}
+
 function saveDashboardSettings() {
     const quick = document.getElementById('dashboardQuickStats')?.value || '';
     const focus = document.getElementById('dashboardTodaysFocus')?.value || '';
@@ -445,6 +627,11 @@ window.addEventListener("DOMContentLoaded", () => {
             e.preventDefault();
             saveDashboardSettings();
         });
+    }
+
+    const networkAccessForm = document.getElementById("networkAccessForm");
+    if (networkAccessForm) {
+        networkAccessForm.addEventListener("submit", saveNetworkAccessPolicy);
     }
 
     const appointmentForm = document.getElementById("appointmentForm");
@@ -1335,6 +1522,14 @@ function showPage(pageId) {
     if (pageId === "billingPage" || pageId === "billingClientPage") document.getElementById("nav-billing").classList.add("active-nav");
     if (pageId === "registerPage") document.getElementById("nav-register").classList.add("active-nav");
     if (pageId === "alertsPage") document.getElementById("nav-alerts").classList.add("active-nav");
+    if (pageId === "networkAccessPage") {
+        document.getElementById("nav-network-access").classList.add("active-nav");
+        loadNetworkAccessPolicy();
+    }
+    if (pageId === "platformTenantAccessPage") {
+        document.getElementById("nav-platform-access").classList.add("active-nav");
+        loadPlatformTenantAccess();
+    }
 
     // Hide resident profile when switching main pages
     const profile = document.getElementById("residentProfile");

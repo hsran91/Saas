@@ -7,6 +7,7 @@ process.env.JWT_ISSUER = process.env.JWT_ISSUER || "test-issuer";
 process.env.JWT_AUDIENCE = process.env.JWT_AUDIENCE || "test-audience";
 
 const auth = require("../middleware/auth");
+const User = require("../models/User");
 
 function createRes() {
   return {
@@ -82,4 +83,41 @@ test("auth middleware blocks cross-tenant header mismatch", async () => {
 
   assert.equal(res.statusCode, 403);
   assert.match(res.body.error, /cross-tenant access denied/i);
+});
+
+test("platform admin middleware requires a database-verified platform admin", async () => {
+  const originalFindOne = User.findOne;
+  const res = createRes();
+  let nextCalled = false;
+
+  User.findOne = (query) => {
+    assert.deepEqual(query, {
+      _id: "507f1f77bcf86cd799439011",
+      tenantId: "507f191e810c19729de860ea",
+      role: "admin",
+      isPlatformAdmin: true
+    });
+    return {
+      select() {
+        return {
+          lean: async () => null
+        };
+      }
+    };
+  };
+
+  try {
+    await auth.requirePlatformAdmin({
+      user: { id: "507f1f77bcf86cd799439011" },
+      tenantId: "507f191e810c19729de860ea"
+    }, res, () => {
+      nextCalled = true;
+    });
+  } finally {
+    User.findOne = originalFindOne;
+  }
+
+  assert.equal(nextCalled, false);
+  assert.equal(res.statusCode, 403);
+  assert.match(res.body.error, /platform administrator/i);
 });

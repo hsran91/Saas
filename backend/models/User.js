@@ -16,6 +16,7 @@ const UserSchema = new mongoose.Schema({
     enum: ["admin", "medtech", "rn", "poa"],
     default: "medtech"
   },
+  isPlatformAdmin: { type: Boolean, default: false },
   residentId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Resident",
