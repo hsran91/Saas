@@ -1,16 +1,16 @@
 {
   "name": "medibridge-emar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MediBridge eMAR desktop application",
   "author": "MediBridge Systems LLC",
   "main": "desktop/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
-    "dist": "electron-builder",
-    "dist:win": "electron-builder --win",
-    "dist:mac": "electron-builder --mac",
-    "dist:linux": "electron-builder --linux"
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
   },
   "build": {
     "appId": "com.medibridge.emar",
@@ -43,12 +43,14 @@
     ],
     "win": {
       "icon": "assets/medibridge.ico",
+      "artifactName": "MediBridge-eMAR-Setup.${ext}",
       "target": [
         "nsis"
       ]
     },
     "mac": {
       "icon": "assets/medibridge.icns",
+      "artifactName": "MediBridge-eMAR-mac-${arch}.${ext}",
       "category": "public.app-category.medical",
       "target": [
         "dmg",
@@ -57,9 +59,9 @@
     },
     "linux": {
       "icon": "assets/medibridge.png",
+      "artifactName": "MediBridge-eMAR-linux.${ext}",
       "target": [
-        "AppImage",
-        "deb"
+        "AppImage"
       ],
       "category": "Office"
     }

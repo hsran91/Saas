@@ -133,9 +133,9 @@ app.use(express.static(frontendRoot));
 app.get("/downloads/manifest.json", (req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.json({
-    windows: process.env.DESKTOP_WINDOWS_DOWNLOAD_URL || "https://github.com/hsran91/Saas/releases/latest",
+    windows: process.env.DESKTOP_WINDOWS_DOWNLOAD_URL || "https://github.com/hsran91/Saas/releases/latest/download/MediBridge-eMAR-Setup.exe",
     mac: process.env.DESKTOP_MAC_DOWNLOAD_URL || "https://github.com/hsran91/Saas/releases/latest",
-    linux: process.env.DESKTOP_LINUX_DOWNLOAD_URL || "https://github.com/hsran91/Saas/releases/latest"
+    linux: process.env.DESKTOP_LINUX_DOWNLOAD_URL || "https://github.com/hsran91/Saas/releases/latest/download/MediBridge-eMAR-linux.AppImage"
   });
 });
 if (shouldServeLocalUploads()) {

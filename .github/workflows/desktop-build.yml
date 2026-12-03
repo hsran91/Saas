@@ -17,10 +17,13 @@ jobs:
         include:
           - os: windows-latest
             platform: win
+            artifact_glob: dist/*.exe
           - os: macos-latest
             platform: mac
+            artifact_glob: dist/*.dmg
           - os: ubuntu-latest
             platform: linux
+            artifact_glob: dist/*.AppImage
 
     runs-on: ${{ matrix.os }}
 
@@ -42,7 +45,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: medibridge-emar-${{ matrix.platform }}
-          path: dist/*
+          path: ${{ matrix.artifact_glob }}
           if-no-files-found: error
 
   publish-release:
