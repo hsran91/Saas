@@ -1,6 +1,6 @@
 {
   "name": "medibridge-emar",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "MediBridge eMAR desktop application",
   "author": "MediBridge Systems LLC",
   "main": "desktop/main.js",
@@ -34,6 +34,13 @@
           "!**/.env.*",
           "!**/uploads/**",
           "!**/coverage/**"
+        ]
+      },
+      {
+        "from": "backend/node_modules",
+        "to": "backend/node_modules",
+        "filter": [
+          "**/*"
         ]
       },
       {

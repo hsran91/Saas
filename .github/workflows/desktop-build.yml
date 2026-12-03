@@ -38,6 +38,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install backend production dependencies
+        run: npm ci --prefix backend --omit=dev
+
       - name: Build ${{ matrix.platform }} application
         run: npm run dist:${{ matrix.platform }}
 
