@@ -1,6 +1,6 @@
 {
   "name": "medibridge-emar",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "MediBridge eMAR desktop application",
   "author": "MediBridge Systems LLC",
   "main": "desktop/main.js",
@@ -47,6 +47,11 @@
       "target": [
         "nsis"
       ]
+    },
+    "nsis": {
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "MediBridge eMAR"
     },
     "mac": {
       "icon": "assets/medibridge.icns",

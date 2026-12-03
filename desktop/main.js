@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
@@ -23,6 +23,32 @@ function readConfig() {
 function writeConfig(config) {
   fs.mkdirSync(path.dirname(configPath()), { recursive: true });
   fs.writeFileSync(configPath(), JSON.stringify(config, null, 2), "utf8");
+}
+
+function ensureDesktopShortcut() {
+  if (process.platform !== "win32" || !app.isPackaged) {
+    return;
+  }
+
+  const shortcutPath = path.join(app.getPath("desktop"), "MediBridge eMAR.lnk");
+  if (fs.existsSync(shortcutPath)) {
+    return;
+  }
+
+  const created = shell.writeShortcutLink(shortcutPath, "create", {
+    target: process.execPath,
+    description: "MediBridge eMAR",
+    icon: process.execPath,
+    iconIndex: 0,
+    appUserModelId: "com.medibridge.emar"
+  });
+
+  if (!created) {
+    dialog.showErrorBox(
+      "Desktop shortcut could not be created",
+      `Windows could not create the MediBridge eMAR shortcut at:\n${shortcutPath}`
+    );
+  }
 }
 
 function getPaths() {
@@ -161,6 +187,8 @@ ipcMain.handle("setup-save", async (_event, mongodbUri) => {
 });
 
 app.whenReady().then(async () => {
+  ensureDesktopShortcut();
+
   const config = readConfig();
   if (!config?.mongodbUri) {
     await createSetupWindow();
