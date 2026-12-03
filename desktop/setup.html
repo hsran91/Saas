@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MediBridge eMAR Setup</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f4f7fb; color: #172033; }
+    main { padding: 32px; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 0 0 20px; line-height: 1.5; color: #596277; }
+    label { display: block; margin-bottom: 8px; font-weight: 700; }
+    input { width: 100%; height: 44px; border: 1px solid #b8c1d1; border-radius: 8px; padding: 0 12px; font-size: 14px; }
+    button { width: 100%; height: 44px; margin-top: 16px; border: 0; border-radius: 8px; background: #2864c7; color: white; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: 0.65; cursor: wait; }
+    #error { min-height: 20px; margin-top: 12px; color: #b42318; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Connect to MongoDB</h1>
+    <p>Enter the MongoDB connection URI for this installation. Local installations can use <strong>mongodb://127.0.0.1:27017/emar</strong>.</p>
+    <form id="setupForm">
+      <label for="mongoUri">MongoDB connection URI</label>
+      <input id="mongoUri" type="password" autocomplete="off" placeholder="mongodb://127.0.0.1:27017/emar" required>
+      <button id="submitButton" type="submit">Start eMAR</button>
+      <div id="error" role="alert"></div>
+    </form>
+  </main>
+  <script>
+    document.getElementById("setupForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = document.getElementById("submitButton");
+      const error = document.getElementById("error");
+      const uri = document.getElementById("mongoUri").value.trim();
+      button.disabled = true;
+      error.textContent = "";
+      const result = await window.emarDesktop.saveSetup(uri);
+      if (!result.ok) {
+        button.disabled = false;
+        error.textContent = result.error || "Unable to start eMAR.";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -130,6 +130,14 @@ app.use(express.urlencoded({ extended: true, limit: URLENCODED_BODY_LIMIT }));
 
 const frontendRoot = path.join(__dirname, "..", "..", "frontend");
 app.use(express.static(frontendRoot));
+app.get("/downloads/manifest.json", (req, res) => {
+  res.setHeader("Cache-Control", "no-cache");
+  res.json({
+    windows: process.env.DESKTOP_WINDOWS_DOWNLOAD_URL || "https://github.com/hsran91/Saas/releases/latest",
+    mac: process.env.DESKTOP_MAC_DOWNLOAD_URL || "https://github.com/hsran91/Saas/releases/latest",
+    linux: process.env.DESKTOP_LINUX_DOWNLOAD_URL || "https://github.com/hsran91/Saas/releases/latest"
+  });
+});
 if (shouldServeLocalUploads()) {
   app.use("/uploads", express.static(getLocalUploadDir()));
 }

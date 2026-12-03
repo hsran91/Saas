@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Download MediBridge eMAR</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .downloads-shell {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 32px 24px;
+        }
+        .downloads-card {
+            width: min(760px, 100%);
+            border: 1px solid #111827;
+            border-radius: 18px;
+            padding: 28px;
+            background: #020617;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+        }
+        .downloads-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        .downloads-header img {
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+        }
+        .downloads-header h1 {
+            margin-bottom: 4px;
+        }
+        .downloads-header p,
+        .downloads-note {
+            color: #9ca3af;
+        }
+        .downloads-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .download-option {
+            display: flex;
+            min-height: 150px;
+            flex-direction: column;
+            justify-content: space-between;
+            border: 1px solid #1f2937;
+            border-radius: 12px;
+            padding: 18px;
+            background: #0f172a;
+        }
+        .download-option h2 {
+            margin-bottom: 6px;
+            font-size: 18px;
+        }
+        .download-option p {
+            color: #9ca3af;
+            font-size: 13px;
+        }
+        .download-option a,
+        .download-option span {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 42px;
+            margin-top: 16px;
+            border-radius: 8px;
+            text-align: center;
+            text-decoration: none;
+        }
+        .download-option a {
+            background: #2563eb;
+            color: #ffffff;
+            font-weight: 700;
+        }
+        .download-option a:hover {
+            background: #1d4ed8;
+        }
+        .download-option span {
+            border: 1px solid #374151;
+            color: #9ca3af;
+        }
+        .download-option.recommended {
+            border-color: #2563eb;
+        }
+        .downloads-actions {
+            margin-top: 18px;
+        }
+        .back-link {
+            color: #7dd3fc;
+            text-decoration: none;
+        }
+        @media (max-width: 700px) {
+            .downloads-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="downloads-shell">
+        <section class="downloads-card" aria-labelledby="downloadsTitle">
+            <div class="downloads-header">
+                <img src="images/MediBridge logo.png" alt="MediBridge logo">
+                <div>
+                    <h1 id="downloadsTitle">Download MediBridge eMAR</h1>
+                    <p>Choose the installer for your computer.</p>
+                </div>
+            </div>
+
+            <div class="downloads-grid">
+                <article class="download-option" data-platform="windows">
+                    <div>
+                        <h2>Windows</h2>
+                        <p>Windows 10 or newer · 64-bit installer</p>
+                    </div>
+                    <a id="windowsDownload" href="https://github.com/hsran91/Saas/releases/latest" target="_blank" rel="noopener">View Windows releases</a>
+                </article>
+
+                <article class="download-option" data-platform="mac">
+                    <div>
+                        <h2>macOS</h2>
+                        <p>Apple silicon or Intel Mac · DMG installer</p>
+                    </div>
+                    <a id="macDownload" href="https://github.com/hsran91/Saas/releases/latest" target="_blank" rel="noopener">View macOS releases</a>
+                </article>
+
+                <article class="download-option" data-platform="linux">
+                    <div>
+                        <h2>Linux</h2>
+                        <p>AppImage or Debian package</p>
+                    </div>
+                    <a id="linuxDownload" href="https://github.com/hsran91/Saas/releases/latest" target="_blank" rel="noopener">View Linux releases</a>
+                </article>
+            </div>
+
+            <p id="downloadsNote" class="downloads-note downloads-actions">
+                Choose your installer from the latest published release. New Windows, macOS, and Linux installers are attached to tagged releases.
+            </p>
+            <div class="downloads-actions">
+                <a class="back-link" href="login.html">← Back to login</a>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        fetch("/downloads/manifest.json")
+            .then((response) => response.ok ? response.json() : null)
+            .then((manifest) => {
+                if (!manifest) return;
+
+                const windows = document.getElementById("windowsDownload");
+                const mac = document.getElementById("macDownload");
+                const linux = document.getElementById("linuxDownload");
+
+                windows.href = manifest.windows;
+                mac.href = manifest.mac;
+                linux.href = manifest.linux;
+            })
+            .catch(() => {
+                document.getElementById("downloadsNote").textContent =
+                    "Showing the general release page because platform-specific download links could not be loaded.";
+            });
+
+        const platform = navigator.platform.toLowerCase();
+        let recommended = null;
+        if (platform.includes("win")) recommended = "windows";
+        else if (platform.includes("mac")) recommended = "mac";
+        else if (platform.includes("linux")) recommended = "linux";
+
+        if (recommended) {
+            document.querySelector(`[data-platform="${recommended}"]`)?.classList.add("recommended");
+        }
+    </script>
+</body>
+</html>

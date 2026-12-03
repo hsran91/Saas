@@ -33,3 +33,10 @@
 - Prefer managed MongoDB with scheduled backups and periodic restore drills.
 - Keep `STORAGE_DRIVER=s3` in non-local environments and configure bucket/region/credentials.
 - Set `REQUIRE_DB_TRANSACTIONS=true` on managed Mongo deployments so medication and MAR audit writes fail closed if transactions are unavailable.
+
+## One-domain web and desktop deployment
+
+- The Express backend serves the website, API, uploads, and desktop installers from the same public origin.
+- Set `APP_BASE_URL` and `CORS_ALLOWED_ORIGINS` to the final HTTPS domain, for example `https://emar.example.com`.
+- `/login.html` is the website entry point and `/downloads.html` is the desktop-download page.
+- Desktop installers are attached to GitHub releases by the desktop build workflow. The download page defaults to the latest release; set `DESKTOP_WINDOWS_DOWNLOAD_URL`, `DESKTOP_MAC_DOWNLOAD_URL`, and `DESKTOP_LINUX_DOWNLOAD_URL` to same-domain URLs if you host the installers alongside the website.

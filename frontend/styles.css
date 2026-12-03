@@ -20,6 +20,42 @@ body {
     padding: 24px;
 }
 
+.desktop-download-button {
+    position: fixed;
+    left: 24px;
+    bottom: 24px;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #2563eb;
+    border-radius: 10px;
+    background: #111827;
+    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+
+.desktop-download-button:hover {
+    background: #1e3a8a;
+}
+
+.desktop-download-icon {
+    display: inline-grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 17px;
+    line-height: 1;
+}
+
 .login-card {
     background: #020617;
     border: 1px solid #111827;
