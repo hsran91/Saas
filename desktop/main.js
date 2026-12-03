@@ -69,6 +69,7 @@ async function createAppWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: "MediBridge eMAR",
+    icon: path.join(app.getAppPath(), "assets", "medibridge.png"),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false
